@@ -19,7 +19,7 @@ _NameEntryLookup:
   NameEntryMask  3, 19, 6, "B" ; X, Y, length, type (Back)
   NameEntryMask 22, 19, 7, "N" ; Next
   NameEntryMask  3, 21, 6, "S" ; Space
-  NameEntryMask 23, 21, 6, "V" ; saVe
+  NameEntryMask 22, 21, 7, "V" ; saVe
 .define NameEntryMinX 3
 .define NameEntryMaxX 28
 .define NameEntryMinY 11

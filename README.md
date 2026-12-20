@@ -1,4 +1,4 @@
-# Phantasy Star Retranslation v2.7 beta
+# Phantasy Star Retranslation v2.7
 
 Phantasy Star is a landmark game for the Sega Master System, first released in Japan on 20th December 1987. 
 This project is an unofficial retranslation/re-localisation based on that first Japanese version, with some enhancements.
@@ -26,7 +26,7 @@ We only accept translations from people who can speak the language natively and 
 For more information and screenshots see https://www.smspower.org/Translations/PhantasyStar-SMS-EN
 
 Changelog (in reverse chronological order):
-- v2.7 yet to be released
+- v2.7 released 2026/12/20
   - Added feature to allow reordering the inventory (#98)
   - Added Portuguese (Portugal) translation
   - Added new "English 1987" variant: the original script, now with lowercase and unsquashed menus and item names. Cola and burger fans rejoice! Odin and Noah are back! (#133)

@@ -4,7 +4,7 @@ FLIPS = flips.exe
 BMP2TILE = bmp2tile.exe
 PY = "py"
 7Z = "7z"
-VERSION = "beta"
+VERSION = "2.7"
 
 # The original PSJ ROM
 PSJ = PS1-J.SMS

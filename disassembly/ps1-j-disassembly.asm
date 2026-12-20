@@ -1,4 +1,4 @@
-f;=======================================================================================================
+;=======================================================================================================
 ; Phantasy Star disassembly/retranslation
 ;=======================================================================================================
 ; by Maxim
@@ -306,14 +306,12 @@ BattleMagicCount db     ; +15 Number of battle magics known
 .endst
 
 .enum $C400 export
-.union
-CharacterStats     instanceof Character 12 ; Fully included in saves, a bit redundant
-.nextu
+CharacterStatsParty  .db
 CharacterStatsAlis instanceof Character
 CharacterStatsMyau instanceof Character
 CharacterStatsOdin instanceof Character
 CharacterStatsLutz instanceof Character
-CharacterStatsEnemies instanceof Character 8 ; Included in saves unnecessarily
+CharacterStatsEnemies instanceof Character 8 ; Included in saves unnecessarily, 128B
 .endu
 Inventory dsb 32              ; $c4c0 Item indices. Space for 32 but limit is 24..?
 Meseta dw                     ; $c4e0 Current money
@@ -355,12 +353,13 @@ Flag_DungeonDialogue35_C2_ShadowWarrior db ; $c517 $ff if he is beaten
 Flag_DungeonDialogue15_C8 db ; $C518 ; Mad Doctor encounter
 .ende
 
-; Unused RAM from c519 to c5ff?
+; Unused RAM from c519 to c5ff? 231 bytes wasted in save
 
 .enum $C600 export
 ; Dungeon chest flags x149
+; Could be reduced to a bitfield in the save to save 130B...
 Flag_DungeonChest00_36_Compass db ; $c600 ; $ff at start of game, $00 when told about it, $ff when collected
-Flag_DungeonChest00_E0 db ; $c601
+Flag_DungeonChest00_E8 db ; $c601
 Flag_DungeonChest00_7C db ; $c602
 Flag_DungeonChest01_17 db ; $c603
 Flag_DungeonChest02_17_DungeonKey db ; $ff at start of game,0 when villager tells you about it, back to $ff when you collect it
@@ -511,10 +510,11 @@ Flag_DungeonChest3A_82 db ; $C694
 ; Then lots of unused space?
 .ende
 
-; Unused RAM from c695 to c6bf?
+; Unused RAM from c695 to c6bf? Wasted space in save (44B)
 
 .enum $c6c0 export
 ; Dungeon battle flags x 25
+; Could be reduced to a bitfield in the save to save 22B...
 Flag_DungeonBattle00_53 db ; $C6C0
 Flag_DungeonBattle01_5D db ; $C6C1
 Flag_DungeonBattle08_29 db ; $C6C2
@@ -542,7 +542,7 @@ Flag_DungeonBattle33_D9 db ; $C6D7
 Flag_DungeonBattle3A_79 db ; $C6D8
 .ende
 
-; Unused RAM from c6d9 to c6ff?
+; Unused RAM from c6d9 to c6ff? 39 bytes wasted
 
 ; SRAM saves go up to $c6ff inclusive
 
@@ -3715,7 +3715,7 @@ _LABEL_1461_RegularEnemyAttack:
     cp Player_Myau
     jr nz,+
     ; Check if anyone else is alive
-    ld hl,CharacterStats
+    ld hl,CharacterStatsParty
     ld de,_sizeof_Character
     xor a
     ld b,$04
@@ -15165,6 +15165,8 @@ _LABEL_6891_:
     jr z,_PitFall
     inc hl
     ; Else check if it matches our dungeon
+    ; Note: the data is in order so it could binary search or at least stop when we get to a higher dungeon.
+    ; But this is fast enough...
     cp b
     jr nz,+
     ; And our location
@@ -20871,7 +20873,7 @@ DungeonObjects:
 ; Note: some entries here have duplicate coordinates. It looks like the intention was
 ; to allow you to "visit" the object multiple times, but the code seems not to support
 ; that: it finds the first item in the table matching the dungeon number and coordinates,
-; and then checks the flag. If the flag is $ff, it acts like the obejct is not there.
+; and then checks the flag. If the flag is $ff, it acts like the obJEct is not there.
 ; It does not then continue searching the table. Thus these duplicate objects are never
 ; used.
 ;                            ,,-------------------------- DungeonNumber
@@ -20880,7 +20882,7 @@ DungeonObjects:
 ;                            ||   ||   ||
 ;                            ||   ||   ||
   AddDungeonObject_Item     $00, $36, Flag_DungeonChest00_36_Compass, Item_Compass, 0
-  AddDungeonObject_Meseta   $00, $E0, Flag_DungeonChest00_E0, 20
+  AddDungeonObject_Meseta   $00, $E8, Flag_DungeonChest00_E8, 20
   AddDungeonObject_Battle   $00, $53, Flag_DungeonBattle00_53, Enemy_MadDoctor, Item_Empty
   AddDungeonObject_Dialogue $00, $E3, TaironHasBeenFreed, $A3, $3A ; _room_a3_TaironStone ???
   AddDungeonObject_Meseta   $00, $7C, Flag_DungeonChest00_7C, 10
@@ -25788,7 +25790,7 @@ TilemapDeadTrees:
 DungeonMaps:
 
 .stringmaptable dungeons "Dungeons.tbl"
-; 1
+; 0 - Medusa's Cave + palma->gothic sewer
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🧱🧱⏫🌫🌫🌫🌫🧱🌫🧱🧱🧱⏫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🌫🧱🌫🧱🧱🧱🌫🧱"
@@ -25805,7 +25807,7 @@ DungeonMaps:
 .stringmap dungeons "🧱🌫🧱🧱🌫🌫🌫🌫🧱🧱🌫🧱🌫🧱🌫🧱"
 .stringmap dungeons "🧱🌫🌫📦🧱🧱🧱🧱📦🌫🌫🧱⏫🧱⏫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; 2
+; 1
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱📦🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🌫🧱🧱🧱🧱🧱🧱🧱🧱"
@@ -25822,14 +25824,14 @@ DungeonMaps:
 .stringmap dungeons "🧱🧱🌫🧱🧱🧱🧱🧱🧱🌫🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱⏩🧱🧱🧱🧱🧱🧱📦🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; 3
+; 2: Camineet dungeon + ?
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱⏫🌫🌫🌫🌫🧱📦🌫🌫🌫🌫🌫🌫🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🌫🧱🧱🧱🧱🧱🧱🌫🧱🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🌫🧱🧱🧱🧱📦🧱🌫🧱🌫🧱"
 .stringmap dungeons "🧱🌫🌫🌫🌫🌫🌫🌫🔐🌫🌫🧱🌫🧱🌫🧱"
 .stringmap dungeons "🧱🌫🧱🧱🧱🌫🧱🧱🧱🧱🧱🧱🌫🧱🌫🧱"
-.stringmap dungeons "🧱🌫🧱📦🧱🌫🧱📦🌫🚪🌫🌫🌫🧱⏫🧱"
+.stringmap dungeons "🧱🌫🧱📦🧱🌫🧱📦🌫🚪🌫🌫🌫🧱⏫🧱" ; Camineet dungeon ("warehouse"?) entry
 .stringmap dungeons "🧱🔐🧱🌫🧱🌫🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🌫🧱🌫🌫🌫🌫🌫🔐🌫🌫🌫🌫🧱🧱🧱"
 .stringmap dungeons "🧱🌫🧱🌫🧱🧱🧱🧱🧱🧱🧱🧱🌫🌫🌫🧱"
@@ -26060,7 +26062,7 @@ DungeonMaps:
 .stringmap dungeons "🧱🌫🧱🧱🧱🧱🧱🧱🌫🧱🧱🧱🧱🌫🧱🧱"
 .stringmap dungeons "🧱🌫🌫🔽🧱🧱🧱🧱🌫🌫🌫🌫🌫🌫📦🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; $11
+; $11 - Iala Cave 4 + ?
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🌫🌫🌫🌫🌫🌫🌫🌫🌫🧱🌫🌫🌫📦🧱"
 .stringmap dungeons "🧱🌫🧱🧱🧱🌫🧱🧱🧱🌫🧱🌫🧱🌫🧱🧱"
@@ -26077,7 +26079,7 @@ DungeonMaps:
 .stringmap dungeons "🧱📦🌫🧱🧱🌫🧱🌫🧱🌫🌫🌫🌫🌫🌫🧱"
 .stringmap dungeons "🧱🧱🧱🔼🌫🌫🧱🌫🌫🌫🧱🧱🧱🧱🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; $12
+; $12 - Iala Cave 3 + ?
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🌫🌫🌫🌫🌫🧱🧱"
 .stringmap dungeons "🧱🧱🧱🌫🌫🌫📦🧱🧱🌫🧱📦🧱🌫🧱🧱"
@@ -26094,7 +26096,7 @@ DungeonMaps:
 .stringmap dungeons "🧱🌫🧱🧱🧱🧱🌫🧱🧱🧱🌫🧱🌫🌫🌫🧱"
 .stringmap dungeons "🧱🌫🌫🔽🧱🧱🌫🌫🚪🌫🌫🌫🌫🧱🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; $13
+; $13 - Iala Cave 2 + ?
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🧱🌫🌫🌫🌫🌫🌫🧱📦📦🌫🌫🧱📦🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🌫🧱🌫🧱🌫🧱🧱🌫🧱🌫🧱"
@@ -26111,7 +26113,7 @@ DungeonMaps:
 .stringmap dungeons "🧱🌫🧱🌫🧱🌫🧱🧱🧱🌫🧱🧱🌫🧱🧱🧱"
 .stringmap dungeons "🧱🌫🌫🌫🌫🌫🌫🚪🌫🌫🌫🌫🌫🌫🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
-; $14
+; $14 - Iala Cave 1 + ?
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 .stringmap dungeons "🧱🌫🌫🌫⏫🧱🧱🌫🌫🌫🌫🚪🌫🌫📦🧱"
 .stringmap dungeons "🧱🌫🧱🧱🧱🧱🧱🌫🧱🌫🧱🧱🧱🧱🌫🧱"
@@ -26296,7 +26298,7 @@ DungeonMaps:
 .stringmap dungeons "🧱📦🧱🌫🧱🧱🧱🧱🧱🧱🧱🧱🌫🧱🌫🧱"
 .stringmap dungeons "🧱🧱🧱🌫🧱🌫🌫🌫🔼🧱📦🌫🌫🧱🌫🧱"
 .stringmap dungeons "🧱🌫🧱📄🧱🌫🧱🧱🧱🧱🧱🧱🧱🧱🌫🧱"
-.stringmap dungeons "🧱🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🧱"
+.stringmap dungeons "🧱🌫🌫4🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🌫🧱"
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
 ; $1f
 .stringmap dungeons "🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱"
